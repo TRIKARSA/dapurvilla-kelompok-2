@@ -1,0 +1,20 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:wght@600;700&display=swap');
+@import "tailwindcss";
+
+@source "../views/**/*.blade.php";
+@source "../app/**/*.php";
+
+@theme {
+    --font-sans: "DM Sans", Arial, sans-serif;
+    --font-serif: Lora, Georgia, serif;
+    --color-brand-brown: #512409;
+    --color-brand-dark: #351a09;
+    --color-brand-gold: #e9cb65;
+    --color-brand-cream: #faf3df;
+    --color-brand-green: #76a900;
+    --color-brand-green-dark: #4d7800;
+    --color-brand-body: #40372e;
+    --color-brand-muted: #82766b;
+    --color-brand-border: #e5dcc9;
+    --color-brand-paper: #fffdf8;
+}

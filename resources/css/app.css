@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:wght@600;700&display=swap');
+@import "tailwindcss";
+@import "./customer-components.css";
+
+@source "../views/**/*.blade.php";
+
+@theme {
+    --font-sans: "DM Sans", Arial, sans-serif;
+    --font-serif: Lora, Georgia, serif;
+    --color-brand-brown: #512409;
+    --color-brand-dark: #351a09;
+    --color-brand-gold: #e9cb65;
+    --color-brand-cream: #faf3df;
+    --color-brand-green: #76a900;
+    --color-brand-green-dark: #4d7800;
+    --color-brand-body: #40372e;
+    --color-brand-muted: #82766b;
+    --color-brand-border: #e5dcc9;
+    --color-brand-paper: #fffdf8;
+}
+
+
+@layer components {
+    .customer-tool {
+        @apply relative inline-flex min-h-11 min-w-10 items-center justify-center rounded-sm text-brand-brown hover:bg-[#f0e8da] sm:min-w-11;
+    }
+    .customer-tool-count {
+        @apply pointer-events-none absolute top-0.5 right-0 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-brand-brown px-1 text-[10px] leading-none font-bold text-white;
+    }
+    .customer-nav-link {
+        @apply flex min-h-11 items-center gap-2.5 rounded-sm px-2 text-sm text-brand-body hover:bg-[#f0e8da];
+    }
+    .customer-nav-link[aria-current="page"] {
+        @apply bg-[#ece0cd] font-bold text-brand-brown;
+    }
+}
+
+@media (max-width: 639px) {
+    .dashboard-tracking .order-timeline {
+        @apply flex-col gap-0 pb-2;
+    }
+    .dashboard-tracking .order-timeline li {
+        @apply flex-row items-start gap-3 pb-3 text-left;
+    }
+    .dashboard-tracking .order-timeline li::before {
+        @apply top-auto right-auto bottom-full left-3.5 h-full w-px;
+    }
+    .dashboard-tracking .timeline-dot {
+        @apply mb-0 shrink-0;
+    }
+}

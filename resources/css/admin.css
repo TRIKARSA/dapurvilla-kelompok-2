@@ -1,0 +1,68 @@
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+@import '../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../views/filament/**/*.blade.php';
+@source '../../app/Filament/**/*.php';
+
+@theme {
+    --font-serif: 'Lora', Georgia, serif;
+}
+
+.fi-body {
+    @apply bg-[#faf8f3] text-[#332d25];
+}
+.fi-sidebar, .fi-sidebar-header {
+    @apply bg-[#2f251e] text-[#fbf4e8];
+}
+.fi-sidebar-header {
+    @apply shadow-none;
+}
+.fi-sidebar-item-label, .fi-sidebar-group-label, .fi-sidebar-item-btn > .fi-icon {
+    @apply text-[#f0e4d6];
+}
+.fi-sidebar-item-btn {
+    @apply min-h-11 rounded-sm;
+}
+.fi-sidebar-item-btn:hover, .fi-sidebar-item-btn:focus-visible {
+    @apply bg-[#4a3324];
+}
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    @apply bg-[#eadcc6];
+}
+.fi-sidebar-item.fi-active .fi-sidebar-item-label, .fi-sidebar-item.fi-active .fi-sidebar-item-btn > .fi-icon {
+    @apply text-[#342116];
+}
+.fi-topbar {
+    @apply border-b border-[#e5dbcb] bg-[#fffdf8] shadow-none ring-0;
+}
+.fi-header-heading {
+    @apply font-serif font-semibold text-[#351a09];
+}
+.fi-main {
+    @apply max-w-[82rem];
+}
+.fi-section, .fi-ta-ctn {
+    @apply rounded-md border border-[#e5dbcb] bg-[#fffdf8] shadow-none ring-0;
+}
+.fi-btn {
+    @apply min-h-10 rounded-sm shadow-none;
+}
+.admin-panel {
+    @apply overflow-hidden rounded-md border border-[#e1dacf] bg-white;
+}
+.admin-panel-header {
+    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3;
+}
+.admin-panel-header h2 {
+    @apply text-base font-bold text-[#251f19];
+}
+.admin-text-link {
+    @apply inline-flex min-h-8 items-center text-sm font-semibold text-[#485829] hover:underline;
+}
+
+.admin-inbox-link {
+    @apply flex min-h-16 items-center gap-3 rounded-md border border-[#dfe4d8] bg-[#eff2e9] px-3.5 py-2.5 text-[#27392b] hover:border-[#9aa992] hover:bg-[#e7ede0];
+}
+.admin-inbox-icon {
+    @apply grid size-9 shrink-0 place-items-center rounded bg-[#e0e7d9] text-[#3e5945];
+}

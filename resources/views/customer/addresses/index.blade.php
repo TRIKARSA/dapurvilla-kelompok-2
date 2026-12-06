@@ -1,0 +1,20 @@
+<x-customer.layout active="addresses">
+    <x-slot:title>Alamat Saya</x-slot:title>
+    <div class="customer-page-heading"><div><h1>Alamat Saya</h1><p>Simpan alamat pengiriman dan pilih alamat utama untuk checkout.</p></div></div>
+    <section class="customer-panel"><h2>Alamat tersimpan</h2>
+        @forelse($addresses as $address)
+            <article class="address-card"><div class="address-card-heading"><div><span class="pill {{ $address->is_primary?'':'pill-neutral' }}">{{ $address->is_primary?'Alamat utama':$address->label }}</span><h3>{{ $address->recipient_name }}</h3><p>{{ $address->recipient_phone }}</p></div><div class="address-actions">@if(!$address->is_primary)<form action="{{ route('customer.addresses.primary',$address) }}" method="post">@csrf @method('put')<button class="text-button">Jadikan utama</button></form>@endif<form action="{{ route('customer.addresses.destroy',$address) }}" method="post" onsubmit="return confirm('Hapus alamat ini?')">@csrf @method('delete')<button class="text-danger">Hapus</button></form></div></div>
+                <p>{{ $address->address }}</p>@if($address->delivery_instructions)<small>Instruksi: {{ $address->delivery_instructions }}</small>@endif @if($address->maps_url)<p><a href="{{ $address->maps_url }}" target="_blank" rel="noopener noreferrer">Buka petunjuk Maps ↗</a></p>@endif
+                <details class="address-edit"><summary>Edit alamat</summary><form action="{{ route('customer.addresses.update',$address) }}" method="post">@csrf @method('put')
+                    <label class="form-field"><span>Label alamat</span><input name="label" value="{{ $address->label }}" maxlength="80" required></label><label class="form-field"><span>Nama penerima</span><input name="recipient_name" value="{{ $address->recipient_name }}" maxlength="120" required></label><label class="form-field"><span>Nomor HP penerima</span><input name="recipient_phone" value="{{ $address->recipient_phone }}" maxlength="40" required></label><label class="form-field"><span>Alamat lengkap</span><textarea name="address" maxlength="700" required>{{ $address->address }}</textarea></label><label class="form-field"><span>Tautan Google Maps (opsional)</span><input type="url" name="maps_url" value="{{ $address->maps_url }}" maxlength="2048"></label><label class="form-field"><span>Instruksi antar (opsional)</span><textarea name="delivery_instructions" maxlength="1000">{{ $address->delivery_instructions }}</textarea></label><button class="secondary-button">Simpan perubahan</button>
+                </form></details>
+            </article>
+        @empty<div class="empty-state">Belum ada alamat tersimpan. Tambahkan alamat agar checkout pengiriman lebih cepat.</div>@endforelse
+    </section>
+    <section class="customer-panel"><h2>Tambah alamat</h2><form action="{{ route('customer.addresses.store') }}" method="post">@csrf
+        <div class="form-two-columns"><label class="form-field"><span>Label alamat</span><input name="label" required maxlength="80" placeholder="Rumah, Kantor"></label><label class="form-field"><span>Nama penerima</span><input name="recipient_name" required maxlength="120" value="{{ auth()->user()->name }}"></label></div>
+        <div class="form-two-columns"><label class="form-field"><span>Nomor HP penerima</span><input name="recipient_phone" required maxlength="40" value="{{ auth()->user()->phone }}"></label><label class="form-field"><span>Tautan Google Maps (opsional)</span><input type="url" name="maps_url" maxlength="2048" placeholder="https://maps.app.goo.gl/…"></label></div>
+        <label class="form-field"><span>Alamat lengkap</span><textarea name="address" required maxlength="700" autocomplete="street-address"></textarea></label><label class="form-field"><span>Instruksi pengantaran (opsional)</span><textarea name="delivery_instructions" maxlength="1000"></textarea></label>
+        <label class="check-field"><input type="checkbox" name="is_primary" value="1" @checked(!$addresses->count())> Jadikan alamat utama</label><button class="green-button">Simpan alamat</button>
+    </form></section>
+</x-customer.layout>

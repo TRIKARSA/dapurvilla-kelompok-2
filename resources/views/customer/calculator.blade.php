@@ -1,0 +1,6 @@
+<x-customer.layout active="calculator">
+    <x-slot:title>Kalkulator Anggaran</x-slot:title>
+    <div class="customer-page-heading"><div><h1>Kalkulator Anggaran</h1><p>Estimasi menggunakan harga paket pada daftar harga DapurVilla.</p></div><a href="{{ route('customer.catalog') }}">Lihat katalog →</a></div>
+    <section class="customer-panel calculator-panel"><label class="form-field"><span>Paket menu</span><select id="budget-package">@foreach(config('pricelist') as $key=>$package)<option value="{{ $package['price'] }}">{{ $package['category'] }} · {{ $key }} — Rp {{ number_format($package['price'],0,',','.') }}/porsi</option>@endforeach</select></label><label class="form-field"><span>Jumlah porsi</span><input id="budget-quantity" type="number" min="1" max="10000" value="50"></label><div class="budget-result"><span>Estimasi subtotal menu</span><strong id="budget-total">—</strong><small>Biaya antar atau penyesuaian pesanan ditentukan setelah admin mengonfirmasi.</small></div></section>
+    <script>(()=>{const p=document.getElementById('budget-package'),q=document.getElementById('budget-quantity'),t=document.getElementById('budget-total'),f=()=>t.textContent='Rp '+(Number(p.value)*Number(q.value||0)).toLocaleString('id-ID');p?.addEventListener('change',f);q?.addEventListener('input',f);f()})();</script>
+</x-customer.layout>
