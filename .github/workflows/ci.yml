@@ -116,6 +116,10 @@ jobs:
           context: .
           load: true
           tags: ghcr.io/trikarsa/dapurvilla-kelompok-2:${{ github.sha }}
+      - name: Validate container runtime and isolated environments
+        env:
+          APP_IMAGE: ghcr.io/trikarsa/dapurvilla-kelompok-2:${{ github.sha }}
+        run: bash tests/runtime.sh
       - name: Scan runtime image
         env:
           COMMIT_SHA: ${{ github.sha }}
