@@ -1,7 +1,7 @@
 # Promote the same tested artifact by digest; PHP and Node dependencies use lockfiles.
 FROM docker.io/library/composer:2@sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f AS composer-bin
 
-FROM docker.io/library/php:8.4-fpm-alpine3.25@sha256:57e11f3282d8978c74629518f5cce25014e8bd9e82f5d3544ca331950b5573c5 AS php-base
+FROM docker.io/library/php:8.6-fpm-alpine3.25@sha256:04449e23e7c3dd2efab51369fae9c52a219567808b4134e434479f8b22b147ae AS php-base
 RUN apk upgrade --no-cache \
     && apk add --no-cache nginx libpq icu-libs icu-data-full libzip libpng libjpeg-turbo freetype libwebp \
     && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS postgresql-dev icu-dev libzip-dev libpng-dev libjpeg-turbo-dev freetype-dev libwebp-dev \
