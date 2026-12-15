@@ -23,7 +23,7 @@ Runtime configuration comprises Laravel application/session/database settings, `
 
 Composer security findings in Laravel, Guzzle, and Carbon were addressed with compatible dependency updates. The dependency resolution platform is PHP 8.4.1, matching the runtime baseline. CI fails on dependency advisories rather than hiding them.
 
-Storage has three persistent purposes: private/public application uploads, sessions, and admin menu images. Framework caches and compiled views are recreated for every release. Nginx has no database credentials and cannot join the database network; it mounts application uploads read-only. Both Nginx and FPM use the same image digest to keep code and assets synchronized. The production container has no `.env`, Git history, development dependencies, or Node installation in its image. Configuration is cached only after runtime variables are injected.
+Storage has three persistent purposes: private/public application uploads, sessions, and admin menu images. Framework caches and compiled views are recreated for every release. Nginx has no database credentials and cannot join the database network; it mounts only public uploads read-only; private payment evidence is not mounted. Both Nginx and FPM use the same image digest to keep code and assets synchronized. The production container has no `.env`, Git history, development dependencies, or Node installation in its image. Configuration is cached only after runtime variables are injected.
 
 HTTPS route generation follows `APP_URL`; it does not require trusting arbitrary forwarding headers. `TRUSTED_PROXIES` is optional and should only contain verified proxy IPs/CIDRs. Both origins use distinct secure, host-only session cookies.
 

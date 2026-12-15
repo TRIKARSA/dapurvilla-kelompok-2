@@ -36,7 +36,8 @@ services:
       DB_PORT: 5432
       LOG_CHANNEL: stderr
     volumes:
-      - uploads:/var/www/html/storage/app
+      - private-uploads:/var/www/html/storage/app/private
+      - public-uploads:/var/www/html/storage/app/public
       - sessions:/var/www/html/storage/framework/sessions
       - menu-images:/var/www/html/public/images/menu
     tmpfs:
@@ -61,7 +62,7 @@ services:
     read_only: true
     tmpfs: [/tmp:mode=1777]
     volumes:
-      - uploads:/var/www/html/storage/app:ro
+      - public-uploads:/var/www/html/storage/app/public:ro
       - menu-images:/var/www/html/public/images/menu:ro
     depends_on:
       app:
@@ -106,6 +107,7 @@ networks:
   backend:
 volumes:
   database:
-  uploads:
+  private-uploads:
+  public-uploads:
   sessions:
   menu-images:

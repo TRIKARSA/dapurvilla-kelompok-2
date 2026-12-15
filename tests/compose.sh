@@ -24,6 +24,8 @@ assert p['services']['web']['networks'].keys().isdisjoint(p['services']['db']['n
 assert not p['services']['db'].get('ports') and not s['services']['db'].get('ports')
 for key in ['volumes','networks']:
  assert {v['name'] for v in p[key].values()}.isdisjoint({v['name'] for v in s[key].values()})
+assert all('private-uploads' not in v.get('source','') for v in p['services']['web']['volumes'])
+assert all('private-uploads' not in v.get('source','') for v in s['services']['web']['volumes'])
 assert 'DB_ADMIN_PASSWORD' not in p['services']['app']['environment']
 assert 'POSTGRES_PASSWORD' not in p['services']['app']['environment']
 assert p['services']['db']['environment']['POSTGRES_DB']=='dapurvilla_prod'
