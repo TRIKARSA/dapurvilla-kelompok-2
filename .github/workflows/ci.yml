@@ -58,8 +58,12 @@ jobs:
         run: |
           find app bootstrap config database routes tests deploy/docker -name '*.php' -print0 | xargs -0 -n1 php -l
           sudo apt-get update
-          sudo apt-get install -y shellcheck postgresql
-          shellcheck -x deploy/scripts/*.sh deploy/docker/*.sh tests/*.sh
+          sudo apt-get install -y postgresql
+          curl --fail --silent --show-error --location https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz -o "$RUNNER_TEMP/shellcheck.tar.xz"
+          echo "28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754  $RUNNER_TEMP/shellcheck.tar.xz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/shellcheck-bin"
+          tar -xJf "$RUNNER_TEMP/shellcheck.tar.xz" -C "$RUNNER_TEMP/shellcheck-bin" --strip-components=1 shellcheck-v0.12.0/shellcheck
+          "$RUNNER_TEMP/shellcheck-bin/shellcheck" -x deploy/scripts/*.sh deploy/docker/*.sh tests/*.sh
       - name: Workflow lint
         run: |
           GOBIN="$RUNNER_TEMP/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
