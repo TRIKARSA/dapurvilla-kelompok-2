@@ -58,7 +58,8 @@ for SCENARIO in success backup-failure migration-failure health-failure first-fa
             grep -Eq 'stop app' "$ENGINE_LOG"
         else
             [[ "$(cat "$root/state/current.image")" == "$OLD_IMAGE" ]]
-            grep -F "$OLD_IMAGE" "$ENGINE_LOG" | grep -Eq 'up -d --no-deps --force-recreate'
+            grep -F "$OLD_IMAGE" "$ENGINE_LOG" >"$root/recovery.log"
+            grep -Eq 'up -d --no-deps --force-recreate' "$root/recovery.log"
         fi
         if [[ "$SCENARIO" == backup-failure ]]; then
             if grep -Eq 'artisan migrate' "$ENGINE_LOG"; then echo 'Migration ran after a failed backup' >&2; exit 1; fi
