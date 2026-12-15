@@ -25,7 +25,7 @@ case "$*" in
     *'--entrypoint tar app -czf - storage/app public/images/menu'*) tar -czf - --files-from /dev/null ;;
     *'app php artisan migrate --force'*)
         [[ "$SCENARIO" != migration-failure && "$SCENARIO" != first-failure ]] || exit 1 ;;
-    *'ps -q app'*) echo fake-app ;;
+    *'ps -q app'*|*'ps -q web'*) echo fake-app ;;
 esac
 MOCK
 cat >"$work/bin/curl" <<'MOCK'

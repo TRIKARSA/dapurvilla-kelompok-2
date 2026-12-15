@@ -20,14 +20,14 @@ recover() {
     echo 'Deployment failed. Attempting application-only recovery.' >&2
     if [[ -n "$old" ]]; then
         export APP_IMAGE="$old"
-        if compose up -d --no-deps --force-recreate --wait --wait-timeout 150 app \
+        if compose up -d --no-deps --force-recreate --wait --wait-timeout 150 app web \
             && bash "$root/deploy/scripts/healthcheck.sh" "$environment"; then
             echo 'Previous application restored; database migrations remain applied.' >&2
         else
             echo 'CRITICAL: recovery failed; operator intervention required.' >&2
         fi
     else
-        compose stop app || true
+        compose stop app web || true
         echo 'First release failed; no previous image exists. Database and volumes retained.' >&2
     fi
     exit "$status"
@@ -41,7 +41,7 @@ fi
 # Always back up before migration, including an empty first database. Abort on backup failure.
 bash "$root/deploy/scripts/backup.sh" "$environment"
 compose run --rm --no-deps app php artisan migrate --force
-compose up -d --no-deps --force-recreate --wait --wait-timeout 150 app
+compose up -d --no-deps --force-recreate --wait --wait-timeout 150 app web
 bash "$root/deploy/scripts/healthcheck.sh" "$environment"
 if [[ -n "$old" ]]; then printf '%s\n' "$old" >state/previous.image; fi
 printf '%s\n' "$APP_IMAGE" >state/current.image.tmp

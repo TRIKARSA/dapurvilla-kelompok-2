@@ -1,7 +1,6 @@
 name: dapurvilla-staging
 services:
   app:
-    ports: ['127.0.0.1:3001:8080']
     environment:
       APP_ENV: staging
       APP_DEBUG: 'false'
@@ -10,6 +9,8 @@ services:
       SESSION_COOKIE: dapurvilla_staging_session
       DB_DATABASE: dapurvilla_staging
       DB_USERNAME: dapurvilla_staging
+  web:
+    ports: ['127.0.0.1:3001:8080']
   db:
     environment:
       POSTGRES_DB: dapurvilla_staging

@@ -1,8 +1,10 @@
 <?php
-// Check HTTP, the production database connection, and the migrated schema.
+
+// Readiness combines the FPM listener and the real migrated database.
 try {
-    $response = file_get_contents('http://127.0.0.1:8080/up');
-    if ($response === false) exit(1);
+    $socket = @fsockopen('127.0.0.1', 9000, $code, $message, 2);
+    if ($socket === false) exit(1);
+    fclose($socket);
     require __DIR__.'/../../vendor/autoload.php';
     $app = require __DIR__.'/../../bootstrap/app.php';
     $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();

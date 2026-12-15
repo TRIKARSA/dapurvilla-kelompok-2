@@ -21,8 +21,8 @@ Compose prefixes all networks and volumes by project. There are no host database
 flowchart LR
     Public[Public customers] --> CF[Cloudflare edge / existing tunnel]
     Team[Team via Cloudflare Access] --> CF
-    CF --> P[localhost:3000 / production app]
-    CF --> S[localhost:3001 / staging app]
+    CF --> P[localhost:3000 / production Nginx + FPM]
+    CF --> S[localhost:3001 / staging Nginx + FPM]
     P --> PDB[(dapurvilla_prod / private network)]
     S --> SDB[(dapurvilla_staging / private network)]
     P --> PV[Production upload/session volumes]
@@ -53,7 +53,7 @@ sudo install -d -m 0700 -o dapurvilla-runner -g dapurvilla-runner /opt/dapurvill
 sudo install -d -m 0700 -o dapurvilla-runner -g dapurvilla-runner /opt/actions-runner-dapurvilla
 ```
 
-Docker group membership grants effective administrator access to the host. This identity must run only the restricted deployment workflows. Application containers run as `www-data`, drop Linux capabilities, and enable `no-new-privileges`. PostgreSQL uses the official image's privilege-dropping entrypoint; it does not publish a port.
+Docker group membership grants effective administrator access to the host. This identity must run only the restricted deployment workflows. Application containers run as non-root `www-data`, drop Linux capabilities, and enable `no-new-privileges`. PostgreSQL uses the official image's privilege-dropping entrypoint; it does not publish a port.
 
 ## GitHub configuration
 
@@ -96,7 +96,7 @@ gh secret set ENV_FILE --env staging -R TRIKARSA/dapurvilla-kelompok-2 < /tmp/da
 gh secret set ENV_FILE --env production -R TRIKARSA/dapurvilla-kelompok-2 < /tmp/dapurvilla-production.env
 ```
 
-Use hexadecimal passwords to avoid dotenv expansion/quoting surprises. Preserve `APP_KEY` across releases; encrypted two-factor secrets depend on it. Keep the cookie domain `null`, the two cookie names distinct, and secure cookies enabled. Fill OAuth redirect URIs with their respective origins. Never set a `VITE_*` variable containing a secret. Leave `APP_IMAGE` empty in these files; deployment supplies a validated digest. Bootstrap credentials apply only to a new PostgreSQL volume: rotating a password requires a coordinated database role change and secret update, not merely editing dotenv.
+Use hexadecimal passwords to avoid dotenv expansion/quoting surprises. Preserve `APP_KEY` across releases; encrypted two-factor secrets depend on it. Configure `TRUSTED_PROXIES` with the verified Docker gateway/proxy addresses so Laravel can recover client IPs from the tunnel forwarding headers; never use `*` or unverified ranges. Keep the cookie domain `null`, the two cookie names distinct, and secure cookies enabled. Fill OAuth redirect URIs with their respective origins. Never set a `VITE_*` variable containing a secret. Leave `APP_IMAGE` empty in these files; deployment supplies a validated digest. Bootstrap credentials apply only to a new PostgreSQL volume: rotating a password requires a coordinated database role change and secret update, not merely editing dotenv.
 
 ## Restricted organization runner group
 
@@ -275,8 +275,8 @@ Production requires its own directory and `--confirm-restore-production`, plus e
 - **Runner queued:** verify group access, exact workflow paths/refs, labels, architecture, runner service, and environment approval. Never relax the group to permit PR workflows.
 - **APP_KEY/database errors:** verify environment secrets and role credentials. Changing bootstrap variables does not rotate an existing database password.
 - **Unhealthy container:** run Compose `ps` and `logs --tail 100 app` from the environment directory with `APP_IMAGE` loaded from `state/current.image`. Readiness checks both HTTP and the migrated `menus` table. Avoid dumping raw container environments or unredacted Compose configuration.
-- **Origin 502:** check localhost listeners and `/up` before changing the tunnel. Preserve the existing cloudflared service.
+- **Origin 502:** check localhost listeners and `/up` before changing the tunnel. Check both `app` and `web` containers. Preserve the existing cloudflared service.
 - **Asset errors:** rebuild via CI; Filament CSS requires Composer dependencies before Vite. Never install Node packages on the deployment runner.
 - **Failed migration/rollback:** preserve volumes and backups, inspect schema compatibility, and recover under operator control. Do not run `migrate:fresh`, database resets, image pruning, or `docker compose down -v`.
 
-A single replica means deployments have short maintenance downtime. Health checks and automatic image recovery do not replace external monitoring, disk alerts, off-server backups, or regular recovery exercises.
+Each environment has one Nginx container and one FPM container using the same image digest. Nginx receives no database or provider credentials and cannot access the database network. A single replica means deployments have short maintenance downtime. Health checks and automatic image recovery do not replace external monitoring, disk alerts, off-server backups, or regular recovery exercises.

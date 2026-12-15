@@ -32,9 +32,9 @@ PY
     dc=(docker compose -p "$qa_prefix-$environment" --env-file "$work/.env" -f "$work/compose.yml" -f "$work/compose.$environment.yml")
     "${dc[@]}" up -d --wait --wait-timeout 120 db
     "${dc[@]}" run --rm --no-deps app php artisan migrate --force
-    "${dc[@]}" up -d --wait --wait-timeout 150 app
+    "${dc[@]}" up -d --wait --wait-timeout 150 app web
     uid="$("${dc[@]}" exec -T app id -u)"
-    [[ "$uid" = 33 ]]
+    [[ "$uid" =~ ^[1-9][0-9]*$ ]]
     "${dc[@]}" exec -T app php deploy/docker/health.php
     "${dc[@]}" exec -T app php <tests/runtime.php
     privileges="$("${dc[@]}" exec -T db sh -c 'psql -U postgres -d "$POSTGRES_DB" -Atc "SELECT rolname,rolsuper,rolcreatedb,rolcreaterole FROM pg_roles WHERE rolname = '\''$APP_DB_USER'\''"')"

@@ -11,7 +11,7 @@ previous="$(cat state/previous.image)"
 current="$APP_IMAGE"
 APP_IMAGE="$previous"
 export APP_IMAGE
-compose up -d --no-deps --force-recreate --wait --wait-timeout 150 app
+compose up -d --no-deps --force-recreate --wait --wait-timeout 150 app web
 bash "$root/deploy/scripts/healthcheck.sh" "$environment"
 printf '%s\n' "$current" >state/previous.image
 printf '%s\n' "$previous" >state/current.image

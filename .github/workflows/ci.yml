@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:17-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        image: postgres:17-alpine3.25@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
         env:
           POSTGRES_USER: dapurvilla_test
           POSTGRES_PASSWORD: ci-only-disposable-password

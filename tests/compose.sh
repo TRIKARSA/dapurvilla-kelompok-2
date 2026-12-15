@@ -15,9 +15,12 @@ from pathlib import Path
 work=Path(sys.argv[1])
 p=json.load(open(work/'production.json'));s=json.load(open(work/'staging.json'))
 assert p['name']=='dapurvilla-prod' and s['name']=='dapurvilla-staging'
-assert p['services']['app']['ports'][0]['host_ip']=='127.0.0.1'
-assert p['services']['app']['ports'][0]['published']=='3000'
-assert s['services']['app']['ports'][0]['published']=='3001'
+assert p['services']['web']['ports'][0]['host_ip']=='127.0.0.1'
+assert p['services']['web']['ports'][0]['published']=='3000'
+assert s['services']['web']['ports'][0]['published']=='3001'
+assert not p['services']['app'].get('ports')
+assert not s['services']['app'].get('ports')
+assert p['services']['web']['networks'].keys().isdisjoint(p['services']['db']['networks'])
 assert not p['services']['db'].get('ports') and not s['services']['db'].get('ports')
 for key in ['volumes','networks']:
  assert {v['name'] for v in p[key].values()}.isdisjoint({v['name'] for v in s[key].values()})
