@@ -30,17 +30,23 @@ class Dashboard extends BaseDashboard
             ->whereNotNull('orders.total')->where('orders.status', '!=', 'cancelled')->where('orders.payment_status', '!=', 'refunded')
             ->selectRaw('COALESCE(SUM(GREATEST(orders.total - COALESCE(verified.paid, 0), 0)), 0) AS balance')->value('balance');
 
-        $week = $today->copy()->subDays(6);
-        $payments = (clone $verified)->where('verified_at', '>=', $week->toIso8601String())->where('verified_at', '<', $tomorrow)
-            ->select(['verified_at', 'amount'])->get()
+        $days = request()->query('period') === '30' ? 30 : 7;
+        $start = $today->copy()->subDays($days - 1);
+        $inflows = (clone $verified)->where('verified_at', '>=', $start->toIso8601String())
+            ->where('verified_at', '<', $tomorrow)->get(['verified_at', 'amount'])
             ->groupBy(fn (Payment $payment) => $payment->verified_at->timezone(config('app.timezone'))->toDateString());
-        $sales = collect(range(0, 6))->map(function (int $offset) use ($week, $payments): array {
-            $day = $week->copy()->addDays($offset)->locale('id');
+        $refunds = DB::table('refunds')->where('created_at', '>=', $start->toIso8601String())
+            ->where('created_at', '<', $tomorrow)->get(['created_at', 'amount'])
+            ->groupBy(fn ($refund) => \Illuminate\Support\Carbon::parse($refund->created_at)->timezone(config('app.timezone'))->toDateString());
+        $cashflow = collect(range(0, $days - 1))->map(function (int $offset) use ($start, $inflows, $refunds): array {
+            $date = $start->copy()->addDays($offset)->locale('id');
             return [
-                'label' => $day->translatedFormat('j M'),
-                'amount' => $payments->get($day->toDateString(), collect())->sum('amount'),
+                'label' => $date->translatedFormat('j M'),
+                'in' => $inflows->get($date->toDateString(), collect())->sum('amount'),
+                'out' => $refunds->get($date->toDateString(), collect())->sum('amount'),
             ];
         });
+
 
         return [
             'metrics' => [
@@ -52,8 +58,9 @@ class Dashboard extends BaseDashboard
             'orders' => Order::with('customer')->latest('id')->limit(8)->get(),
             'schedule' => $production->orderBy('scheduled_at')->get(),
             'pendingOrders' => Order::where('status', 'pending')->count(),
-            'pendingPayments' => Payment::whereNull('verified_at')->whereNull('rejection_reason')->count(),
-            'sales' => $sales,
+            'pendingPayments' => Payment::awaitingManualVerification()->count(),
+            'cashflow' => $cashflow,
+            'days' => $days,
         ];
     }
 }

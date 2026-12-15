@@ -11,5 +11,10 @@ return [
             'driver' => 'local', 'root' => storage_path('app/public'),
             'url' => env('APP_URL').'/storage', 'visibility' => 'public', 'throw' => false, 'report' => false,
         ],
+        // Catalogue photos: pricelist/ is committed, menu/ holds admin uploads (git-ignored, back it up with the menus table).
+        'catalog' => [
+            'driver' => 'local', 'root' => public_path('images'),
+            'url' => env('APP_URL').'/images', 'visibility' => 'public', 'throw' => false, 'report' => false,
+        ],
     ],
 ];

@@ -1,0 +1,62 @@
+@layer components {
+    .security-page {
+        @apply grid min-h-dvh place-items-center px-4 py-6;
+        background: #f7f2e7;
+        color: #35251d;
+    }
+    .security-card {
+        width: min(100%, 28rem);
+        padding: clamp(1.25rem, 5vw, 2.25rem);
+        border: 1px solid #e1d6c6;
+        border-radius: 1rem;
+        background: #fffdf8;
+        box-shadow: 0 12px 38px #43240913;
+    }
+    .security-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: .65rem;
+        padding-bottom: 1.25rem;
+        color: inherit;
+        font-weight: 700;
+        text-decoration: none;
+    }
+    .security-icon {
+        @apply grid size-11 place-items-center;
+        border-radius: .65rem;
+        background: #edf1e7;
+        color: #425c38;
+    }
+    .security-icon svg { width: 1.35rem; height: 1.35rem; }
+    .security-card h1 { margin: .8rem 0 .5rem; font: 700 clamp(1.65rem, 5vw, 2rem)/1.15 Georgia, serif; }
+    .security-description { margin: 0; color: #62534a; line-height: 1.55; }
+    .security-qr { display: grid; place-items: center; margin: 1.2rem 0 .65rem; }
+    .security-qr img { display: block; border: 1px solid #e1d6c6; border-radius: .5rem; background: white; }
+    .security-manual { border-bottom: 1px solid #e1d6c6; padding: .55rem 0 .8rem; font-size: .875rem; }
+    .security-manual summary { width: fit-content; cursor: pointer; color: #3b5631; font-weight: 650; }
+    .security-manual p { margin: .55rem 0 .25rem; }
+    .security-manual code, .security-recovery code { overflow-wrap: anywhere; user-select: all; }
+    .security-form { display: grid; gap: .6rem; margin-top: 1.15rem; }
+    .security-form label { font-size: .9rem; font-weight: 650; }
+    .security-form input { width: 100%; min-height: 2.9rem; padding: .6rem .8rem; border: 1px solid #bcae9e; border-radius: .5rem; background: white; font: inherit; }
+    .security-form input[aria-invalid="true"] { border-color: #a92929; }
+    .security-error { margin: 0; color: #a92929; font-size: .875rem; }
+    .security-primary {
+        display: block;
+        width: 100%;
+        padding: .75rem;
+        border: 0;
+        border-radius: .5rem;
+        background: #425c38;
+        color: white;
+        text-align: center;
+        text-decoration: none;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .security-primary:hover { background: #334a2a; }
+    .security-cancel { margin-top: .9rem; text-align: center; }
+    .security-cancel button, .security-cancel a { border: 0; background: none; color: #3b5631; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+    .security-card :focus-visible { outline: 2px solid #486640; outline-offset: 3px; }
+    .security-recovery { display: grid; gap: .35rem; margin: 1.2rem 0; padding: .85rem 1rem; border-radius: .5rem; background: #f4efe5; list-style: none; font-size: .9rem; }
+}

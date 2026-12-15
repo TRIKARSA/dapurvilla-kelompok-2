@@ -14,7 +14,7 @@ class ListPayments extends ListRecords
         return [
             'all' => Tab::make('Semua'),
             'pending' => Tab::make('Menunggu verifikasi')
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereNull('verified_at')->whereNull('rejection_reason')),
+                ->modifyQueryUsing(fn (Builder $query) => $query->awaitingManualVerification()),
         ];
     }
 }

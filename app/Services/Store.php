@@ -23,8 +23,8 @@ class Store
     public const PAYMENTS = ['unpaid'=>'Belum dibayar','partially_paid'=>'Dibayar sebagian','paid'=>'Lunas','refunded'=>'Dana dikembalikan'];
     public const CUSTOMER_STATUSES = [
         'pending'=>'Menunggu Konfirmasi','confirmed'=>'Pesanan Dikonfirmasi','processing'=>'Pesanan Diproses',
-        'ready'=>'Pesanan Siap Dikirim','shipped'=>'Pesanan Dikirimkan','delivered'=>'Pesanan Sudah Sampai',
-        'received'=>'Pesanan Diterima Pemilik','completed'=>'Pesanan Selesai','cancelled'=>'Pesanan Dibatalkan',
+        'ready'=>'Pesanan Siap','shipped'=>'Pesanan Dikirimkan','delivered'=>'Pesanan Sudah Sampai',
+        'received'=>'Pesanan Diterima Pelanggan','completed'=>'Pesanan Selesai','cancelled'=>'Pesanan Dibatalkan',
     ];
 
     public function move(Order $order, User $actor, string $status, ?int $price = null): void

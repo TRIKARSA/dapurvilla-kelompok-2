@@ -20,17 +20,17 @@ class PaymentResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->defaultSort('id','desc')->columns([
-            TextColumn::make('order_id')->label('Pesanan'),TextColumn::make('amount')->money('IDR'),
+            TextColumn::make('order.public_id')->label('UUID pesanan')->copyable(),TextColumn::make('amount')->money('IDR'),
             TextColumn::make('method')->label('Metode'),TextColumn::make('reference')->searchable()->label('Referensi'),
             TextColumn::make('verified_at')->dateTime()->label('Diverifikasi')->placeholder('Menunggu verifikasi'),
             TextColumn::make('rejection_reason')->label('Alasan penolakan')->placeholder('—'),
         ])->recordActions([
             Action::make('evidence')->label('Lihat bukti')->url(fn (Payment $record) => route('admin.payments.evidence',$record))->openUrlInNewTab()->visible(fn (Payment $record) => filled($record->evidence_path)),
-            Action::make('verify')->label('Verifikasi')->requiresConfirmation()->visible(fn (Payment $record) => !$record->verified_at)
+            Action::make('verify')->label('Verifikasi')->requiresConfirmation()->visible(fn (Payment $record) => !$record->gateway_status && !$record->verified_at && !$record->rejection_reason)
                 ->action(fn (Payment $record) => app(Store::class)->verify($record->id,auth()->user())),
             Action::make('reject')->label('Tolak bukti')->color('danger')->requiresConfirmation()
                 ->form([Textarea::make('reason')->label('Alasan penolakan')->required()->maxLength(500)])
-                ->visible(fn (Payment $record) => !$record->verified_at && !$record->rejection_reason)
+                ->visible(fn (Payment $record) => !$record->gateway_status && !$record->verified_at && !$record->rejection_reason)
                 ->action(fn (Payment $record, array $data) => app(Store::class)->reject($record->id,auth()->user(),$data['reason'])),
         ]);
     }

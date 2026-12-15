@@ -8,7 +8,7 @@
             ['dashboard', 'customer.dashboard', 'home', 'Beranda'],
             ['orders', 'customer.orders.index', 'bag', 'Pesanan saya'],
             ['payments', 'customer.payments.index', 'card', 'Pembayaran'],
-            ['documents', 'customer.documents.index', 'receipt', 'Invoice & nota'],
+            ['documents', 'customer.documents.index', 'receipt', 'Dokumen transaksi'],
         ],
         'Akun' => [
             ['addresses', 'customer.addresses.index', 'pin', 'Alamat saya'],
@@ -17,6 +17,8 @@
         ],
         'Layanan' => [
             ['catalog', 'customer.catalog', 'grid', 'Katalog menu'],
+            ['cart', 'customer.cart.index', 'cart', 'Keranjang'],
+            ['consultation', 'customer.consultation', 'message', 'Konsultasi menu'],
             ['calculator', 'customer.calculator', 'calculator', 'Kalkulator anggaran'],
         ],
     ];
@@ -31,11 +33,11 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="bg-[#fcfaf6] font-sans text-sm text-brand-body antialiased" x-data="{drawer:false,account:false}" @keydown.escape.window="if (drawer) { drawer = false; $refs.drawerToggle.focus(); } else if (account) { account = false; $refs.accountToggle.focus(); }">
+<body class="customer-shell bg-[#f8f6f0] font-sans text-sm text-brand-body antialiased" x-data="{drawer:false,account:false}" @resize.window="if (window.matchMedia('(min-width: 64rem)').matches) drawer = false" @keydown.escape.window="if (drawer) { drawer = false; $refs.drawerToggle.focus(); } else if (account) { account = false; $refs.accountToggle.focus(); }">
     <a href="#customer-content" class="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-white focus:p-3">Lewati ke konten</a>
-    <header class="sticky top-0 z-30 border-b border-brand-border bg-white">
+    <header class="sticky top-0 z-30 border-b border-brand-border bg-brand-paper">
         <div class="mx-auto flex h-[4.25rem] max-w-[100rem] items-center gap-2 px-3 sm:gap-5 sm:px-6">
-            <button x-ref="drawerToggle" class="customer-tool lg:hidden" type="button" @click="drawer = !drawer" :aria-expanded="drawer" aria-controls="customer-navigation" aria-label="Menu navigasi"><x-customer.icon name="menu"/></button>
+            <button x-ref="drawerToggle" class="customer-tool lg:hidden" type="button" @click="account = false; drawer = !drawer" :aria-expanded="drawer" aria-controls="customer-navigation" aria-label="Menu navigasi"><x-customer.icon name="menu"/></button>
             <a class="flex min-w-0 items-center gap-2 text-brand-brown lg:w-48" href="{{ route('customer.dashboard') }}">
                 <img src="{{ asset('images/dapur-villa/logo.png') }}" alt="" class="size-9 shrink-0 object-contain">
                 <span class="truncate font-serif text-[clamp(.95rem,4vw,1.25rem)] font-semibold">DapurVilla</span>
@@ -55,7 +57,7 @@
                     @if($unread)<span class="customer-tool-count">{{ $unread }}</span>@endif
                 </a>
                 <div class="relative ml-1 border-l border-brand-border pl-1 sm:ml-2 sm:pl-3">
-                    <button x-ref="accountToggle" class="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm px-1 text-brand-brown hover:bg-[#f0e8da]" type="button" @click="account = !account" :aria-expanded="account" aria-controls="customer-account" aria-label="Menu akun">
+                    <button x-ref="accountToggle" class="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm px-1 text-brand-brown hover:bg-[#f0e8da]" type="button" @click="drawer = false; account = !account" :aria-expanded="account" aria-controls="customer-account" aria-label="Menu akun">
                         @if($customer->google_avatar)
                             <img src="{{ $customer->google_avatar }}" alt="" referrerpolicy="no-referrer" class="size-8 shrink-0 rounded-full object-cover">
                         @else
@@ -75,7 +77,7 @@
 
     <div class="mx-auto min-h-[calc(100dvh-4.25rem)] max-w-[100rem] lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
         <div x-show="drawer" @click="drawer = false; $refs.drawerToggle.focus()" x-cloak class="fixed inset-x-0 top-[4.25rem] bottom-0 z-30 bg-black/35 lg:hidden"></div>
-        <aside id="customer-navigation" :class="drawer ? 'visible translate-x-0' : 'invisible -translate-x-full'" class="fixed top-[4.25rem] bottom-0 left-0 z-40 flex w-64 flex-col gap-6 overflow-y-auto border-r border-brand-border bg-[#f6f2eb] px-3 py-5 lg:visible lg:sticky lg:z-auto lg:h-[calc(100dvh-4.25rem)] lg:w-auto lg:translate-x-0 lg:px-4 lg:py-7">
+        <aside id="customer-navigation" :class="{ 'invisible -translate-x-full': !drawer }" class="invisible fixed top-[4.25rem] bottom-0 left-0 z-40 flex w-64 -translate-x-full flex-col gap-6 overflow-y-auto border-r border-brand-border bg-brand-paper px-3 py-5 lg:visible lg:sticky lg:z-auto lg:h-[calc(100dvh-4.25rem)] lg:w-auto lg:translate-x-0 lg:px-4 lg:py-7">
             <form class="relative md:hidden" action="{{ route('customer.catalog') }}" method="get" role="search">
                 <label class="sr-only" for="mobile-menu-search">Cari menu</label>
                 <input id="mobile-menu-search" type="search" name="search" value="{{ $active === 'catalog' ? request('search') : '' }}" placeholder="Cari menu…" class="w-full rounded-sm border border-brand-border bg-white py-2.5 pr-12 pl-3">
@@ -94,13 +96,15 @@
             @endforeach
             <form class="mt-auto border-t border-brand-border pt-2" action="/logout" method="post">@csrf<button type="submit" class="customer-nav-link w-full"><x-customer.icon name="logout"/>Keluar</button></form>
         </aside>
-        <main id="customer-content" class="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 xl:px-10">
-            @if($errors->any())
-                <div class="flash flash-error" role="alert"><strong>Periksa kembali isian Anda.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-            @endif
-            @if(session('message'))<div class="flash flash-success" role="status">{{ session('message') }}</div>@endif
-            {{ $slot }}
-            <footer class="customer-footer mx-auto max-w-[76rem]"><span>© {{ now()->year }} DapurVilla</span><a href="{{ config('store.instagram_url') }}" target="_blank" rel="noopener noreferrer">Instagram @villadapur ↗</a></footer>
+        <main id="customer-content" tabindex="-1" :inert="drawer" class="min-w-0 scroll-mt-20 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 xl:px-10">
+            <div class="mx-auto max-w-6xl">
+                @if($errors->any())
+                    <div class="flash flash-error" role="alert"><strong>Periksa kembali isian Anda.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+                @endif
+                @if(session('message'))<div class="flash flash-success" role="status">{{ session('message') }}</div>@endif
+                {{ $slot }}
+                <footer class="customer-footer"><span>© {{ now()->year }} DapurVilla</span><a href="{{ config('store.instagram_url') }}" target="_blank" rel="noopener noreferrer">Instagram @villadapur ↗</a></footer>
+            </div>
         </main>
     </div>
     @livewireScripts

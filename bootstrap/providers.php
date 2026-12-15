@@ -1,2 +1,2 @@
 <?php
-return [App\Providers\AdminPanelProvider::class];
+return [App\Providers\AppServiceProvider::class, App\Providers\AdminPanelProvider::class];

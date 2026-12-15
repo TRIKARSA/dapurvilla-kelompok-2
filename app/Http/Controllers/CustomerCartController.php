@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Menu;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class CustomerCartController
 {
@@ -18,20 +20,27 @@ class CustomerCartController
 
     public function add(Request $request)
     {
-        $data = $request->validate(['package' => 'required|string|in:'.implode(',', array_keys(config('pricelist'))), 'quantity' => 'required|integer|between:1,10000']);
-        $package = config('pricelist')[$data['package']];
+        $catalog = Menu::catalog();
+        $data = $request->validate([
+            'package' => ['required', 'string', Rule::in(array_keys($catalog))],
+            'quantity' => 'required|integer|between:1,10000',
+            'continue_to_cart' => 'sometimes|accepted',
+        ]);
+        $package = $catalog[$data['package']];
         $cart = $request->session()->get('shopping_cart', []);
         $cart[$data['package']] = [
-            'item' => $package['category'].' · '.implode(', ', $package['items']),
+            'item' => Menu::orderLabel($package['category'], $package['items'], $package['name']),
             'quantity' => min(10000, (int) ($cart[$data['package']]['quantity'] ?? 0) + $data['quantity']),
         ];
         $request->session()->put('shopping_cart', $cart);
-        return back()->with('message', 'Menu ditambahkan ke keranjang.');
+        $redirect = isset($data['continue_to_cart']) ? redirect()->route('customer.cart.index') : back();
+
+        return $redirect->with('message', 'Menu ditambahkan ke keranjang.');
     }
 
     public function update(Request $request, string $key)
     {
-        abort_unless(array_key_exists($key, config('pricelist')), 404);
+        abort_unless(array_key_exists($key, Menu::catalog()), 404);
         $data = $request->validate(['quantity' => 'required|integer|between:1,10000']);
         $cart = $request->session()->get('shopping_cart', []);
         abort_unless(isset($cart[$key]), 404);
@@ -71,6 +80,10 @@ class CustomerCartController
             }
             if (!$address) return redirect()->route('customer.addresses.index')->withErrors(['address_id' => 'Tambahkan alamat pengiriman terlebih dahulu.']);
         }
+        if (!Order::supportsPublicIds()) {
+            return back()->withErrors(['order' => 'Pemesanan sementara belum tersedia. Coba lagi setelah sistem diperbarui.']);
+        }
+
         $created = DB::transaction(function () use ($request, $cart, $data, $address, $addressDetails) {
             $orders = [];
             foreach ($cart as $line) {

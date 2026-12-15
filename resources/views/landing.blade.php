@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="/css/footer.css?v=2">
 </head>
 @php
-    $catalog = collect(config('pricelist'))->groupBy('category', preserveKeys: true);
+    $catalog = collect(\App\Models\Menu::catalog())->groupBy('category', preserveKeys: true);
     $categories = [
         ['name' => 'Nasi Kotak', 'label' => 'Nasi Box', 'cover' => '01-1'],
         ['name' => 'Tumpeng', 'label' => 'Tumpeng', 'cover' => '10-2'],
@@ -99,7 +99,7 @@
                         <optgroup label="{{ $category }}">
                             @foreach($packages as $id => $package)
                                 @if($package['price'] !== null)
-                                    <option value="{{ $id }}" data-price="{{ $package['price'] }}" @selected($id === '01-1')>{{ $id }} · {{ implode(', ', array_slice($package['items'], 0, 2)) }} — {{ $rupiah($package['price']) }}</option>
+                                    <option value="{{ $id }}" data-price="{{ $package['price'] }}" @selected($id === '01-1')>{{ $id }} · {{ $package['name'] }} — {{ $rupiah($package['price']) }}</option>
                                 @endif
                             @endforeach
                         </optgroup>
@@ -128,18 +128,18 @@
     </section>
 
     @foreach($categories as $category)
-        @php($packages = $catalog[$category['name']] ?? collect())
+        @php $packages = $catalog[$category['name']] ?? collect(); @endphp
         <dialog class="package-dialog" id="detail-{{ $category['cover'] }}" aria-label="{{ $category['label'] }}">
             <div class="dialog-heading"><div><p class="eyebrow-dark">Katalog Dapur Villa</p><h2>{{ $category['label'] }}</h2></div><form method="dialog"><button class="dialog-close" aria-label="Tutup">×</button></form></div>
             @foreach($packages as $id => $package)
                 <article class="package-row">
-                    <img src="/images/pricelist/{{ $id }}.webp" alt="{{ $category['label'] }}: {{ implode(', ', array_slice($package['items'], 0, 2)) }}" loading="lazy">
+                    <img src="{{ $package['image_url'] }}" alt="{{ $category['label'] }}: {{ $package['name'] }}" loading="lazy">
                     <div>
                         <p class="eyebrow-dark">Paket {{ $id }}</p>
-                        <h3>{{ implode(' · ', array_slice($package['items'], 0, 2)) ?: $category['label'] }}</h3>
+                        <h3>{{ $package['name'] }}</h3>
                         @if(count($package['items']) > 2)<p>{{ implode(', ', array_slice($package['items'], 2)) }}</p>@endif
                         <strong>{{ $package['price'] === null ? 'Harga dikonfirmasi admin' : $rupiah($package['price']) }}</strong>
-                        <a class="btn gold" href="{{ route('customer.catalog', ['search' => implode(' ', array_slice($package['items'], 0, 2))]) }}">Pilih paket</a>
+                        <a class="btn gold" href="{{ route('customer.catalog', ['category' => $package['category'], 'search' => $package['name']]).'#paket-'.$id }}">Pilih paket</a>
                     </div>
                 </article>
             @endforeach

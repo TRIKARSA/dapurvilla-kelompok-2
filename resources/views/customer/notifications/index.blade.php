@@ -5,7 +5,7 @@
         @forelse($notifications as $notification)
             @php
                 $data=$notification->data;
-                $orderId=$data['order_id']??null;
+                $orderUuid = $orderReferences[$data['order_id'] ?? ''] ?? null;
                 $status=$data['status']??null;
                 $title=match($notification->type){
                     'payment_verified'=>'Pembayaran terverifikasi', 'payment_rejected'=>'Bukti pembayaran perlu diperbaiki',
@@ -17,7 +17,7 @@
                     'order_status'=>App\Services\Store::STATUSES[$status][1]??'Status pesanan Anda diperbarui.', default=>'Ada pembaruan untuk akun Anda.',
                 };
             @endphp
-            <article class="notification-row {{ $notification->read_at?'':'unread' }}"><span class="notification-mark" aria-hidden="true"></span><div><strong>{{ $title }}@if($orderId) · Pesanan #{{ $orderId }}@endif</strong><p>{{ $description }}</p><time>{{ $notification->created_at->timezone(config('app.timezone'))->format('d M Y, H:i') }}</time></div><div class="notification-actions">@if($orderId)<a href="{{ route('customer.orders.show',$orderId) }}">Lihat pesanan</a>@endif @if(!$notification->read_at)<form action="{{ route('customer.notifications.read',$notification->id) }}" method="post">@csrf<button class="text-button">Tandai dibaca</button></form>@endif</div></article>
+            <article class="notification-row {{ $notification->read_at?'':'unread' }}"><span class="notification-mark" aria-hidden="true"></span><div><strong>{{ $title }}</strong><p>{{ $description }}</p><time>{{ $notification->created_at->timezone(config('app.timezone'))->format('d M Y, H:i') }}</time></div><div class="notification-actions">@if($orderUuid)<a href="{{ route('customer.orders.show', $orderUuid) }}">Lihat pesanan</a>@endif @if(!$notification->read_at)<form action="{{ route('customer.notifications.read',$notification->id) }}" method="post">@csrf<button class="text-button">Tandai dibaca</button></form>@endif</div></article>
         @empty<div class="empty-state">Belum ada notifikasi.</div>@endforelse
         <div class="pagination-links">{{ $notifications->links() }}</div>
     </section>

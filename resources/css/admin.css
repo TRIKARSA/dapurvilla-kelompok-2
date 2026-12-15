@@ -48,7 +48,7 @@
     @apply min-h-10 rounded-sm shadow-none;
 }
 .admin-panel {
-    @apply overflow-hidden rounded-md border border-[#e1dacf] bg-white;
+    @apply overflow-hidden rounded-xl border border-[#e1dacf] bg-white;
 }
 .admin-panel-header {
     @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3;

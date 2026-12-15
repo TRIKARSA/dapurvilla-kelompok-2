@@ -2,6 +2,8 @@
 namespace App\Providers;
 
 use App\Filament\Auth\Pages\AdminLogin;
+use App\Http\Middleware\RequireTwoFactor;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\{Authenticate,AuthenticateSession,DisableBladeIconComponents,DispatchServingFilamentEvent};
 use App\Filament\Pages\Dashboard;
 use Filament\{Panel,PanelProvider};
@@ -21,11 +23,17 @@ class AdminPanelProvider extends PanelProvider
             ->viteTheme('resources/css/admin.css')->darkMode(false)
             ->brandLogo(fn () => view('filament.brand'))->brandLogoHeight('2.5rem')
             ->font('DM Sans')->sidebarWidth('13rem')
+            ->userMenuItems([
+                Action::make('security')->label('Keamanan akun')->icon('heroicon-o-shield-check')
+                    ->url(fn () => route('admin.security')),
+            ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->pages([Dashboard::class])
             ->middleware([EncryptCookies::class,AddQueuedCookiesToResponse::class,StartSession::class,
                 AuthenticateSession::class,ShareErrorsFromSession::class,VerifyCsrfToken::class,
                 SubstituteBindings::class,DisableBladeIconComponents::class,DispatchServingFilamentEvent::class])
-            ->authMiddleware([Authenticate::class]);
+            ->authMiddleware([Authenticate::class])
+            ->authMiddleware([RequireTwoFactor::class.':admin'])
+            ->persistentMiddleware([RequireTwoFactor::class]);
     }
 }

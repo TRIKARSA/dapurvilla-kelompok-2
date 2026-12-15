@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:wght@600;700&display=swap');
 @import "tailwindcss";
 @import "./customer-components.css";
+@import "./security.css";
 
 @source "../views/**/*.blade.php";
 
@@ -35,17 +36,31 @@
     }
 }
 
-@media (max-width: 639px) {
-    .dashboard-tracking .order-timeline {
-        @apply flex-col gap-0 pb-2;
-    }
-    .dashboard-tracking .order-timeline li {
-        @apply flex-row items-start gap-3 pb-3 text-left;
-    }
-    .dashboard-tracking .order-timeline li::before {
-        @apply top-auto right-auto bottom-full left-3.5 h-full w-px;
-    }
-    .dashboard-tracking .timeline-dot {
-        @apply mb-0 shrink-0;
-    }
+@layer components {
+    .account-screen { @apply grid min-h-dvh place-items-center bg-[#f3eddf] px-4 py-4 sm:py-8; }
+    .account-frame { @apply mx-auto grid w-full max-w-5xl overflow-hidden rounded-2xl border border-brand-border bg-brand-paper lg:grid-cols-[minmax(0,1fr)_minmax(0,.83fr)]; }
+    .account-content { @apply mx-auto w-full max-w-lg px-5 py-6 sm:px-10 sm:py-9; }
+    .account-brand { @apply mb-6 inline-flex min-h-11 items-center gap-3 font-serif text-xl font-bold text-brand-dark; }
+    .account-content h1 { @apply m-0 text-3xl leading-tight text-brand-dark sm:text-4xl; }
+    .account-intro { @apply mt-2 mb-5 text-sm leading-relaxed text-[#665748]; }
+    .account-form { @apply grid min-w-0 gap-1.5; }
+    .account-form label { @apply mt-2 text-sm font-semibold text-brand-body; }
+    .account-form input { @apply h-11 w-full min-w-0 rounded-lg border border-[#bdaf9d] bg-white px-3 text-base; }
+    .account-form input[aria-invalid="true"] { @apply border-[#9d302c]; }
+    .account-password { @apply relative; }
+    .account-password input { @apply pe-24; }
+    .account-password button { @apply absolute inset-y-0 end-1 px-2 text-xs font-bold text-brand-dark; }
+    .account-primary, .account-google { @apply flex min-h-11 w-full items-center justify-center gap-3 rounded-lg px-4 py-2 text-sm font-bold; }
+    .account-primary { @apply mt-3 bg-[#384e32] text-white hover:bg-[#2b4025]; }
+    .account-google { @apply border border-[#bdaf9d] bg-white text-brand-dark hover:bg-[#f7f0e3]; }
+    .account-divider { @apply my-3 flex items-center gap-3 text-center text-xs text-[#665748] before:h-px before:flex-1 before:bg-brand-border after:h-px after:flex-1 after:bg-brand-border; }
+    .account-links { @apply mt-5 flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm text-[#665748]; }
+    .account-links > a, .account-links span a { @apply font-bold text-brand-dark underline underline-offset-4; }
+    .account-feedback { @apply mb-3 rounded-lg border border-brand-border bg-[#edf1e6] px-3 py-2.5 text-sm text-[#30492b]; }
+    .account-error { @apply border-[#e7c5bd] bg-[#fff1ec] text-[#872a22]; }
+    .account-field-error { @apply text-sm text-[#872a22]; }
+    .account-hint { @apply text-xs text-[#665748]; }
+    .account-photo { @apply relative hidden min-h-full overflow-hidden bg-[#435638] lg:block; }
+    .account-photo img { @apply absolute inset-0 h-full w-full object-cover object-[50%_63%]; }
+    .account-content :is(a, input, button):focus-visible { @apply outline-2 outline-offset-2 outline-[#4b6641]; }
 }

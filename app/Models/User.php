@@ -11,8 +11,9 @@ class User extends Authenticatable implements FilamentUser
 {
     use Notifiable;
     protected $fillable = ['name', 'email', 'password', 'google_id', 'phone', 'primary_address'];
-    protected $hidden = ['password', 'remember_token'];
-    protected $casts = ['is_admin' => 'boolean', 'password' => 'hashed'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_hashes', 'two_factor_last_step'];
+    protected $casts = ['is_admin' => 'boolean', 'password' => 'hashed', 'two_factor_secret' => 'encrypted',
+        'two_factor_recovery_hashes' => 'array', 'two_factor_last_step' => 'integer'];
 
     public function canAccessPanel(Panel $panel): bool
     {

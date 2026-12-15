@@ -5,6 +5,8 @@
         <env name="APP_ENV" value="testing" force="true"/>
         <env name="APP_KEY" value="base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" force="true"/>
         <env name="DB_CONNECTION" value="pgsql" force="true"/>
+        <!-- Without this the tests read DB_DATABASE from .env, i.e. the development database. Not forced, so a shell variable still wins. -->
+        <env name="DB_DATABASE" value="dapurvilla_test"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
         <env name="CACHE_STORE" value="array" force="true"/>
     </php>

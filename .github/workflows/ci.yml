@@ -1,0 +1,160 @@
+name: CI
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    name: Application and infrastructure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+        env:
+          POSTGRES_USER: dapurvilla_test
+          POSTGRES_PASSWORD: ci-only-disposable-password
+          POSTGRES_DB: dapurvilla_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U dapurvilla_test -d dapurvilla_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_DATABASE: dapurvilla_test
+      DB_USERNAME: dapurvilla_test
+      DB_PASSWORD: ci-only-disposable-password
+      DB_ADMIN_PASSWORD: ci-only-disposable-admin-password
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, intl, gd, zip, bcmath
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: |
+          composer validate --strict
+          composer install --prefer-dist --no-interaction
+          npm ci
+      - name: PHP and shell lint
+        run: |
+          find app bootstrap config database routes tests deploy/docker -name '*.php' -print0 | xargs -0 -n1 php -l
+          sudo apt-get update
+          sudo apt-get install -y shellcheck postgresql
+          shellcheck -x deploy/scripts/*.sh deploy/docker/*.sh tests/*.sh
+      - name: Workflow lint
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          "$RUNNER_TEMP/bin/actionlint" -shellcheck=''
+      - name: Build assets and validate application
+        run: |
+          npm run build
+          bash tests/postgres.sh
+          php vendor/bin/phpunit
+          php artisan migrate --force
+          php artisan config:cache
+          php artisan route:cache
+          php artisan view:cache
+          php artisan config:clear
+      - name: Dependency security audit
+        run: |
+          composer audit --locked
+          npm audit --audit-level=low
+      - name: Secret detection (full history and source)
+        run: |
+          curl --fail --silent --show-error --location https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          echo "79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/gitleaks-bin" "$RUNNER_TEMP/source-scan"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
+          "$RUNNER_TEMP/gitleaks-bin/gitleaks" git --redact --log-opts=--all
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/source-scan"
+          "$RUNNER_TEMP/gitleaks-bin/gitleaks" dir "$RUNNER_TEMP/source-scan" --redact
+      - name: Validate isolated Compose configurations
+        run: |
+          bash tests/compose.sh
+
+  image:
+    name: Container build and scan
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          load: true
+          tags: ghcr.io/trikarsa/dapurvilla-kelompok-2:${{ github.sha }}
+      - name: Scan runtime image
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          curl --fail --silent --show-error --location https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$RUNNER_TEMP/trivy.tar.gz"
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tar.gz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/trivy-bin"
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP/trivy-bin" trivy
+          "$RUNNER_TEMP/trivy-bin/trivy" image --exit-code 1 --severity HIGH,CRITICAL --scanners vuln,secret "ghcr.io/trikarsa/dapurvilla-kelompok-2:$COMMIT_SHA"
+      - name: Publish validated SHA image
+        id: publish
+        if: github.event_name == 'push' && vars.DEPLOYMENTS_ENABLED == 'true' && vars.RUNNER_RESTRICTIONS_CONFIGURED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_USER: ${{ github.actor }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry-publish"
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GH_USER" --password-stdin
+          image="ghcr.io/trikarsa/dapurvilla-kelompok-2:$COMMIT_SHA"
+          docker push "$image"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$image")"
+          [[ "$digest" =~ ^ghcr.io/trikarsa/dapurvilla-kelompok-2@sha256:[a-f0-9]{64}$ ]]
+          echo "image=$digest" >> "$GITHUB_OUTPUT"
+
+  staging:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && vars.DEPLOYMENTS_ENABLED == 'true' && vars.RUNNER_RESTRICTIONS_CONFIGURED == 'true'
+    uses: ./.github/workflows/deploy-staging.yml
+    with:
+      image: ${{ needs.image.outputs.image }}
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: read
+
+  production:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOYMENTS_ENABLED == 'true' && vars.RUNNER_RESTRICTIONS_CONFIGURED == 'true'
+    uses: ./.github/workflows/deploy-production.yml
+    with:
+      image: ${{ needs.image.outputs.image }}
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: read

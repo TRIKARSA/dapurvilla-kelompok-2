@@ -62,12 +62,12 @@
                     </div>
                     <div id="order-list" aria-live="polite">
                         @foreach($orders as $order)
-                            <article class="dash-order" data-order data-status="{{ $order->status }}" data-search="{{ strtolower('#'.$order->id.' '.$order->item.' '.App\Services\Store::STATUSES[$order->status][0]) }}">
+                            <article class="dash-order" data-order data-status="{{ $order->status }}" data-search="{{ strtolower($order->public_id.' '.$order->item.' '.App\Services\Store::STATUSES[$order->status][0]) }}">
                                 <div class="dash-order-main">
-                                    <a class="dash-order-title" href="{{ route('orders.show',$order) }}">#{{ $order->id }} · {{ $order->item }}</a>
+                                    <a class="dash-order-title" href="{{ $order->public_id ? route('orders.show', $order) : route('customer.orders.index') }}">{{ $order->public_id }} · {{ $order->item }}</a>
                                     <p class="dash-order-meta">{{ $order->quantity }} item · {{ $order->fulfillment === 'pickup' ? 'Ambil sendiri' : 'Diantar' }} · {{ App\Services\Store::PAYMENTS[$order->payment_status] }}</p>
                                 </div>
-                                <div class="dash-order-side"><span class="dash-status">{{ App\Services\Store::STATUSES[$order->status][0] }}</span><a class="dash-open" href="{{ route('orders.show',$order) }}" aria-label="Lihat pesanan {{ $order->id }}">›</a></div>
+                                <div class="dash-order-side"><span class="dash-status">{{ App\Services\Store::STATUSES[$order->status][0] }}</span><a class="dash-open" href="{{ $order->public_id ? route('orders.show', $order) : route('customer.orders.index') }}" aria-label="Lihat pesanan {{ $order->public_id }}">›</a></div>
                             </article>
                         @endforeach
                     </div>
@@ -81,7 +81,9 @@
                     <summary>Notifikasi @if($unreadAlertCount)<span class="dash-count">{{ $unreadAlertCount }} baru</span>@endif</summary>
                     @if($alerts->contains(fn ($alert) => !$alert->read_at))<form method="post" action="/notifications/read" style="margin:12px 0">@csrf<button type="submit">Tandai semua dibaca</button></form>@endif
                     @forelse($alerts as $alert)
-                        <div class="dash-alert"><a href="/orders/{{ $alert->data['order_id'] }}">Pesanan #{{ $alert->data['order_id'] }} · {{ App\Services\Store::STATUSES[$alert->data['status']][0] }}</a><p>{{ $alert->created_at->timezone(config('app.timezone'))->format('d/m/Y H:i T') }}{{ $alert->read_at ? '' : ' · Belum dibaca' }}</p></div>
+                        <div class="dash-alert">@php $orderUuid = $orderReferences[$alert->data['order_id'] ?? ''] ?? null; @endphp
+                            @if($orderUuid)<a href="{{ route('orders.show', $orderUuid) }}">Lihat pesanan</a>@endif
+                            <span>{{ App\Services\Store::STATUSES[$alert->data['status'] ?? ''][0] ?? 'Pembaruan pesanan' }}</span><p>{{ $alert->created_at->timezone(config('app.timezone'))->format('d/m/Y H:i T') }}{{ $alert->read_at ? '' : ' · Belum dibaca' }}</p></div>
                     @empty<p class="dash-order-meta">Belum ada notifikasi.</p>@endforelse
                 </details>
             </section>

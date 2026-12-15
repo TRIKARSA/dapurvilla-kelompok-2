@@ -1,0 +1,83 @@
+services:
+  app:
+    image: ${APP_IMAGE:?Set APP_IMAGE to an immutable image digest}
+    restart: unless-stopped
+    init: true
+    environment:
+      APP_NAME: ${APP_NAME:-DapurVilla}
+      APP_ENV: ${APP_ENV:-production}
+      APP_DEBUG: 'false'
+      APP_KEY: ${APP_KEY:?Set APP_KEY}
+      APP_URL: ${APP_URL:-http://localhost}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Jakarta}
+      DB_CONNECTION: pgsql
+      DB_DATABASE: ${DB_DATABASE:?Set DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      SESSION_DRIVER: file
+      SESSION_LIFETIME: ${SESSION_LIFETIME:-120}
+      SESSION_SECURE_COOKIE: 'true'
+      SESSION_COOKIE: ${SESSION_COOKIE:-dapurvilla_session}
+      SESSION_DOMAIN: 'null'
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      FILESYSTEM_DISK: local
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      OWNER_WHATSAPP: ${OWNER_WHATSAPP:-}
+      PAYMENT_METHODS: ${PAYMENT_METHODS:-}
+      CATALOG_CACHE_SECONDS: ${CATALOG_CACHE_SECONDS:-300}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      MIDTRANS_SANDBOX_SERVER_KEY: ${MIDTRANS_SANDBOX_SERVER_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      DB_HOST: db
+      DB_PORT: 5432
+      LOG_CHANNEL: stderr
+    volumes:
+      - uploads:/var/www/html/storage/app
+      - sessions:/var/www/html/storage/framework/sessions
+      - menu-images:/var/www/html/public/images/menu
+    tmpfs:
+      - /tmp:mode=1777
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}
+  db:
+    image: postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:?Set DB_DATABASE}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Set DB_ADMIN_PASSWORD}
+      APP_DB_USER: ${DB_USERNAME:?Set DB_USERNAME}
+      APP_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./deploy/docker/init-db.sh:/docker-entrypoint-initdb.d/10-app-user.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U postgres -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [backend]
+    security_opt: [no-new-privileges:true]
+    shm_size: 128mb
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}
+networks:
+  backend:
+volumes:
+  database:
+  uploads:
+  sessions:
+  menu-images:

@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 
 class OrderController
 {
@@ -19,6 +19,7 @@ class OrderController
             ? implode(' · ', array_filter([$package['category'], implode(', ', $package['items'])]))
             : (['nasi-box'=>'Nasi Box','tumpeng'=>'Tumpeng','snack-box'=>'Snack Box'][$request->string('menu')->toString()] ?? '');
         $customerOrders = Order::where('user_id', $user->id);
+        $alerts = $user->notifications()->orderByDesc('id')->limit(30)->get();
         return view('dashboard', [
             'requestedItem' => $requestedItem,
             'pendingOrder' => session('pending_order', []),
@@ -26,7 +27,8 @@ class OrderController
             'activeOrderCount' => (clone $customerOrders)->whereNotIn('status', ['completed', 'cancelled'])->count(),
             'unreadAlertCount' => $user->unreadNotifications()->count(),
             'orders'=>$customerOrders->latest('id')->paginate(20),
-            'alerts'=>$user->notifications()->orderByDesc('id')->limit(30)->get(),
+            'alerts' => $alerts,
+            'orderReferences' => Order::notificationReferences($user, $alerts),
         ]);
     }
 
@@ -34,7 +36,10 @@ class OrderController
     {
         $data = $request->validate([
             'item'=>'required|string|max:240', 'quantity'=>'required|integer|between:1,10000',
-            'fulfillment'=>'required|in:pickup,delivery', 'address'=>'nullable|required_if:fulfillment,delivery|string|max:700',
+            'fulfillment'=>'required|in:pickup,delivery',
+            'address'=>['nullable', 'string', 'max:700', Rule::requiredIf(
+                fn () => $request->input('fulfillment') === 'delivery' && !$request->filled('address_id')
+            )],
             'address_id'=>'nullable|integer', 'scheduled_at'=>'nullable|date|after:now', 'customer_notes'=>'nullable|string|max:2000',
         ]);
 
@@ -62,6 +67,10 @@ class OrderController
         }
         unset($data['address_id']);
         if ($data['fulfillment'] === 'pickup') $data['address'] = null;
+        if (!Order::supportsPublicIds()) {
+            return back()->withErrors(['order' => 'Pemesanan sementara belum tersedia. Coba lagi setelah sistem diperbarui.']);
+        }
+
         $request->session()->forget('pending_order');
         $order = Order::create($data + ['user_id'=>$request->user()->id]);
         return redirect()->route('orders.show',$order);

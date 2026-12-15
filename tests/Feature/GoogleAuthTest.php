@@ -16,6 +16,9 @@ final class GoogleAuthTest extends TestCase
         DB::statement("CREATE SCHEMA $schema");
         DB::statement("SET LOCAL search_path TO $schema");
         DB::unprepared(file_get_contents(database_path('store.sql')));
+        (require database_path('migrations/2026_12_15_000004_add_two_factor_authentication.php'))->up();
+        (require database_path('migrations/2026_12_15_000005_add_midtrans_payments.php'))->up();
+        (require database_path('migrations/2026_12_15_000006_add_order_public_ids.php'))->up();
         config(['services.google.client_id' => 'test-client', 'services.google.client_secret' => 'test-secret', 'services.google.redirect' => 'http://localhost/auth/google/callback']);
     }
 
@@ -93,19 +96,24 @@ final class GoogleAuthTest extends TestCase
         $this->get('/auth/google/redirect')->assertRedirect();
     }
 
-    public function test_admin_google_login_uses_same_callback_and_admin_guard(): void
+    public function test_admin_google_login_challenges_account_with_two_factor(): void
     {
         $admin = User::create([
             'name' => 'Google Admin', 'email' => 'google-admin@example.test',
             'password' => 'admin-test-passphrase', 'google_id' => 'linked-google-admin',
         ]);
-        $admin->forceFill(['is_admin' => true])->save();
+        $totp = new \PragmaRX\Google2FA\Google2FA;
+        $secret = $totp->generateSecretKey();
+        $admin->forceFill(['is_admin' => true, 'two_factor_secret' => $secret])->save();
         Socialite::fake('google', GoogleUser::fake([
             'id' => 'linked-google-admin', 'email' => 'google-admin@example.test', 'name' => 'Google Admin',
         ]));
 
         $this->get('/admin/auth/google/redirect')->assertRedirect();
-        $this->get('/auth/google/callback')->assertRedirect('/admin');
+        $this->get('/auth/google/callback')->assertRedirect(route('two-factor.show'));
+        $this->assertGuest('admin');
+        $this->post(route('two-factor.verify'), ['code' => $totp->getCurrentOtp($secret)])
+            ->assertRedirect('/admin');
         $this->assertAuthenticatedAs($admin, 'admin');
         $this->assertGuest('web');
     }
@@ -113,9 +121,10 @@ final class GoogleAuthTest extends TestCase
     public function test_filament_login_uses_dapurvilla_brand_and_google_login(): void
     {
         $this->get('/admin/login')->assertRedirect(route('login'));
+        $this->get('/admin/sign-in')->assertRedirect(route('login'));
 
         $this->get('/login')->assertOk()
-            ->assertSee('Selamat datang kembali')
+            ->assertSee('Masuk ke Dapur Villa')
             ->assertSee('Lanjutkan dengan Google')
             ->assertSee('/auth/google/redirect')
             ->assertSee('/images/dapur-villa/logo.png');

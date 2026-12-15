@@ -1,74 +1,70 @@
-# dapurvilla-web
+# DapurVilla — Kelompok 2
 
-Aplikasi pemesanan dengan dasbor pelanggan Laravel, panel admin Filament, dan PostgreSQL. Pelanggan mengajukan pesanan dengan deskripsi produk, kuantitas, dan pilihan pemenuhan. Admin menetapkan harga satuan akhir di panel. Seluruh nilai uang disimpan sebagai rupiah bulat.
+[![CI](https://github.com/TRIKARSA/dapurvilla-kelompok-2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/TRIKARSA/dapurvilla-kelompok-2/actions/workflows/ci.yml)
+[![Staging CI](https://github.com/TRIKARSA/dapurvilla-kelompok-2/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/TRIKARSA/dapurvilla-kelompok-2/actions/workflows/ci.yml)
 
-## Menjalankan aplikasi
+DapurVilla is Kelompok 2's catering ordering application. Customers browse packages, manage delivery addresses, place and track orders, and obtain payment documents. The Filament administration panel manages menus, fulfillment, payments, and receipts.
 
-Siapkan PHP 8.3+, Composer, ekstensi pdo_pgsql dan intl, serta PostgreSQL 15+. Buat database kosong dan pengguna yang memiliki hak membuat tabel dan fungsi di database tersebut.
+| Environment | URL | Branch |
+| --- | --- | --- |
+| Production | https://dapurvilla.trikarsa.top | `main` |
+| Staging | https://staging-dapurvilla.trikarsa.top | `develop` |
 
-```sh
+These are the intended deployment addresses. Publishing this repository does not activate either environment. Repository visibility is public at the owner's request.
+
+## Stack and features
+
+PHP 8.4.1+, Laravel 12, Filament 5, Livewire, PostgreSQL 17, Vite 8, Tailwind CSS 4, and Node.js 22. Composer and npm dependencies are locked. PostgreSQL functions enforce order transitions, payment verification, refunds, and document snapshots.
+
+- Customer and admin authentication, Google OAuth, and two-factor authentication.
+- Database-backed menu catalogue, cart, repeat orders, delivery and pickup.
+- Order timeline, notifications, customer profiles, and private addresses.
+- Manual payment evidence, Midtrans Sandbox, and PDF/thermal receipts.
+- Budget-based catering consultation with optional Groq integration.
+
+Midtrans uses Sandbox endpoints in the existing application in both environments. Real payment processing requires a separately reviewed application change and explicit authorization.
+
+## Local installation
+
+Install PHP 8.4.1+ with `pdo_pgsql`, `intl`, `gd`, `zip`, `bcmath`, `mbstring`, `dom`, `curl`, and `fileinfo`; Composer 2; Node.js 22; and PostgreSQL 17. Use a new local database, never a production database.
+
+```bash
+git clone https://github.com/TRIKARSA/dapurvilla-kelompok-2.git
+cd dapurvilla-kelompok-2
 cp .env.example .env
 composer install
 npm ci
+php artisan key:generate
 ```
 
-Isi DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, dan DB_PASSWORD di .env, lalu jalankan:
+Create a local PostgreSQL login and database. `createuser --pwprompt dapurvilla` prompts for its password; run it as a PostgreSQL administrator. Then run `createdb --owner=dapurvilla dapurvilla`. Set the matching `DB_*` values in `.env`.
 
-```sh
-php artisan key:generate
+```bash
 php artisan migrate
 php artisan store:admin admin@example.com
 npm run build
-php artisan serve
+php artisan serve --host=127.0.0.1 --port=8001
 ```
 
-Buka / untuk halaman depan publik, /register untuk membuat akun pelanggan, /customer/dashboard untuk dasbor pelanggan, dan /admin untuk panel admin. Perintah pembuatan admin meminta kata sandi melalui terminal. Untuk produksi, arahkan document root ke public/ dan aktifkan HTTPS. Kontak pemilik dan metode pembayaran dapat diatur melalui variabel `OWNER_WHATSAPP`, `OWNER_INSTAGRAM`, `OWNER_MAPS_URL`, dan `PAYMENT_METHODS`.
+Open http://127.0.0.1:8001. For asset development, run `npm run dev` in a second terminal. Google login needs a configured OAuth client and the exact callback URL from `.env.example`. Optional provider keys may remain empty; their provider-dependent features require configuration. Never copy real user data into staging or tests.
 
-Area pelanggan tersedia di `/customer/dashboard`, `/customer/orders`, `/customer/payments`, `/customer/documents`, `/customer/addresses`, `/customer/profile`, dan `/customer/notifications`. Alur belanja tersedia di `/customer/catalog` dan `/customer/cart`. Unggah bukti disimpan pada disk `local` privat di `storage/app/private`; jangan pindahkan disk ini ke direktori publik. Jalankan `php artisan migrate` setelah memperbarui kode.
+## Validation
 
-## Pemenuhan dan notifikasi
+Create a separate empty database `dapurvilla_test` accessible by your local login. Override `DB_DATABASE`, `DB_USERNAME`, and other connection settings when testing. SQL lifecycle tests start their own disposable PostgreSQL cluster and require PostgreSQL server binaries (`pg_config`, `initdb`, `postgres`).
 
-| Pemenuhan | Urutan status |
-| --- | --- |
-| Diantar | pending → confirmed → processing → ready → shipped → delivered → received → completed |
-| Ambil sendiri | pending → confirmed → processing → ready → received → completed |
-
-Admin mengonfirmasi harga, mengelola produksi, mencatat pengiriman dan kedatangan, serta menutup pesanan. Hanya pelanggan pemilik pesanan yang dapat mencatat received. Admin dapat membatalkan pesanan pada tahap pending atau confirmed. Pembatalan bersifat final dan pengembalian dana dicatat tersendiri.
-
-PostgreSQL mengunci baris pesanan saat perubahan status. Setiap perubahan yang diterima menulis peristiwa, identitas pelaku, waktu aktual, dan notifikasi pelanggan dalam satu transaksi. Linimasa vertikal menampilkan hanya peristiwa yang sudah tercatat. Dasbor menampilkan 30 notifikasi terakhir dan mendukung penandaan sudah dibaca. Zona waktu tampilan ditentukan oleh APP_TIMEZONE.
-
-## Pembayaran dan dokumen
-
-| Peristiwa | Hasil |
-| --- | --- |
-| Konfirmasi dengan harga akhir | Satu faktur berisi produk, kuantitas, harga satuan, dan total |
-| Pelanggan memasukkan nominal, metode, dan referensi transaksi | Catatan pembayaran menunggu verifikasi |
-| Admin mencocokkan transaksi dengan pembayaran yang benar-benar diterima dan memilih Verifikasi | Satu kuitansi untuk pembayaran tersebut |
-| Jumlah terverifikasi mencapai total faktur | Status paid dan satu kuitansi lunas yang merinci seluruh pembayaran |
-| Admin mencatat pengembalian seluruh dana terverifikasi dengan referensi pengembalian | Catatan pengembalian dan status refunded |
-
-Status pembayaran dimulai dari unpaid, menjadi partially_paid setelah pembayaran sebagian, lalu paid saat lunas. Pengembalian penuh juga tersedia dari partially_paid. Admin mencatat pengembalian setelah transfer dana dilakukan. Refunded menutup penerimaan pembayaran tambahan pada tagihan itu.
-
-Verifikasi berjalan atomik. Verifikasi ulang terhadap pembayaran yang sama mengembalikan hasil yang sudah ada. Verifikasi bersamaan untuk satu pesanan diserialkan dengan kunci baris. Pembayaran melebihi saldo ditolak. Status pemenuhan tidak digunakan untuk menentukan penerbitan kuitansi.
-
-Dokumen menyimpan snapshot JSONB saat diterbitkan, termasuk identitas pelanggan, rincian pesanan, pembayaran terverifikasi, waktu, petugas, dan saldo saat itu. PDF dan kedua format termal membaca snapshot yang sama. Pelanggan dan admin dapat membuka kembali dokumen dari detail pesanan. Pilih ukuran gulungan yang sesuai di pengandar printer, skala 100%, margin nol, dan nonaktifkan header/footer peramban.
-
-## Pengujian
-
-```sh
-bash tests/postgres.sh
+```bash
+composer validate --strict
+npm run build
+DB_DATABASE=dapurvilla_test composer test
+bash tests/compose.sh
 ```
 
-Suite ini memakai initdb dan postgres dari instalasi server PostgreSQL lokal. Jalankan sebagai pengguna biasa. Suite membuat cluster sementara, menjalankan migrasi, memeriksa kedua alur, otorisasi transisi, waktu notifikasi, pembatalan, pembayaran, pengembalian, imutabilitas dan penerbitan dokumen, lalu menguji rollback dan penerapan kembali skema.
+`tests/compose.sh` requires Docker Compose and Python 3; it validates isolation without starting services or reading the real `.env`. CI also checks PHP syntax, shell scripts, workflow syntax, dependency advisories, source/history secrets, container builds, and runtime image vulnerabilities. The project has no TypeScript or existing static type-checker configuration; PHP syntax and behavioral tests are enforced without introducing an artificial type-check step.
 
-Untuk tes antarmuka HTTP, sediakan database uji PostgreSQL yang dapat dijangkau. Pengguna uji memerlukan hak membuat schema. Setiap tes membuat schema tersendiri di dalam transaksi dan melakukan rollback saat selesai.
+## Contributing
 
-```sh
-DB_DATABASE=dapurvilla_test vendor/bin/phpunit
-```
+Start `feature/*` and `fix/*` branches from `develop`, then open a pull request to `develop`. Promote reviewed changes through a pull request from `develop` to `main`. Start `hotfix/*` from `main` for urgent fixes, then merge the fix back into `develop`.
 
-Tes HTTP memeriksa pelacakan, konfirmasi pengambilan, notifikasi, akses antar-pelanggan, PDF dan cetak ulang pada kedua lebar kertas. Perintah composer test menjalankan kedua suite.
+Pull requests need passing CI and a reviewer. Describe changed behavior, validation, and migration compatibility. Infrastructure and schema changes require code owner review. Keep migration files immutable after release; use new migrations for later changes. Never force-push protected branches or commit credentials, dependencies, build output, uploads, or database dumps.
 
-Rincian implementasi dan hasil verifikasi dashboard dicatat di [docs/PROGRESS.md](docs/PROGRESS.md).
-
-Untuk pengembangan frontend gunakan `npm run dev`; untuk deployment jalankan `npm run build` sebelum melayani aplikasi.
+See [deployment and server setup](docs/DEPLOYMENT.md), [CI/CD and branch protections](docs/CI-CD.md), [project analysis](docs/PROJECT-ANALYSIS.md), and [application details](docs/APPLICATION.md). Existing [feature audit](docs/AUDIT-FITUR.md) and [menu catalogue contract](docs/KATALOG-MENU.md) remain available.

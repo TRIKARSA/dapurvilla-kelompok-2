@@ -20,13 +20,16 @@ class OrderResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->defaultSort('id','desc')->columns([
-            TextColumn::make('id')->label('No.')->searchable(query: function (Builder $query, string $search): Builder {
-                $id = ltrim($search, '#');
-                return ctype_digit($id) && filter_var($id, FILTER_VALIDATE_INT) !== false
-                    ? $query->whereKey((int) $id)
-                    : $query;
-            }),
+        return $table->defaultSort('id', 'desc')
+            ->recordUrl(fn (Order $record) => $record->public_id ? static::getUrl('view', ['record' => $record]) : null)
+            ->columns([
+            TextColumn::make('public_id')->label('UUID pesanan')->copyable()->visible(fn () => Order::supportsPublicIds())
+                ->searchable(query: function (Builder $query, string $search): Builder {
+                    if (!Order::supportsPublicIds()) return $query->whereRaw('1 = 0');
+                    $term = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
+
+                    return $query->whereRaw('CAST(public_id AS TEXT) ILIKE ?', [$term]);
+                }),
             TextColumn::make('customer.name')->label('Pelanggan')->searchable(),
             TextColumn::make('item')->label('Pesanan')->searchable(), TextColumn::make('quantity')->label('Jumlah'),
             TextColumn::make('fulfillment')->label('Pemenuhan'),
@@ -59,12 +62,14 @@ class OrderResource extends Resource
                 ->visible(fn (Order $record) => in_array($record->payment_status,['paid','partially_paid'],true))
                 ->schema([TextInput::make('reference')->label('Referensi pengembalian dana')->maxLength(120)->required()])
                 ->action(fn (Order $record,array $data) => app(Store::class)->refund($record,auth()->user(),$data['reference'])),
-            Action::make('detail')->label('Riwayat & dokumen')->url(fn (Order $record) => route('orders.show',$record)),
+            Action::make('detail')->label('Riwayat & dokumen')
+                ->visible(fn (Order $record) => filled($record->public_id))
+                ->url(fn (Order $record) => $record->public_id ? static::getUrl('view', ['record' => $record]) : null),
         ]);
     }
 
     public static function getPages(): array
     {
-        return ['index'=>ListOrders::route('/')];
+        return ['index' => ListOrders::route('/'), 'view' => ViewOrder::route('/{record}')];
     }
 }

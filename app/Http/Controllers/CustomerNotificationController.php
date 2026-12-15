@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use Illuminate\Http\Request;
 
 class CustomerNotificationController
@@ -9,7 +10,10 @@ class CustomerNotificationController
     public function index(Request $request)
     {
         $notifications = $request->user()->notifications()->latest()->paginate(25);
-        return view('customer.notifications.index', ['notifications' => $notifications]);
+        return view('customer.notifications.index', [
+            'notifications' => $notifications,
+            'orderReferences' => Order::notificationReferences($request->user(), $notifications->items()),
+        ]);
     }
 
     public function read(Request $request, string $notification)

@@ -3,7 +3,6 @@
 namespace App\Livewire\Customer;
 
 use App\Models\Order;
-use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -29,20 +28,6 @@ class OrdersTable extends Component
         if (in_array($property, ['search', 'status', 'segment', 'dateFrom', 'dateTo'], true)) $this->resetPage();
     }
 
-    public function repeat(int $orderId)
-    {
-        $order = Order::findOrFail($orderId);
-        Gate::authorize('view', $order);
-        abort_if(!auth()->user()->hasCompleteCustomerProfile(), 403);
-        $new = Order::create([
-            'user_id' => auth()->id(), 'item' => $order->item, 'quantity' => $order->quantity,
-            'fulfillment' => $order->fulfillment, 'address' => $order->address, 'customer_notes' => $order->customer_notes,
-            'delivery_recipient_name' => $order->delivery_recipient_name, 'delivery_phone' => $order->delivery_phone,
-            'delivery_instructions' => $order->delivery_instructions, 'delivery_maps_url' => $order->delivery_maps_url,
-        ]);
-        return redirect()->route('customer.orders.show', $new)->with('message', 'Pesanan ulang dibuat untuk konfirmasi harga terbaru.');
-    }
-
     public function render()
     {
         abort_unless(auth()->check() && !auth()->user()->is_admin, 403);
@@ -55,7 +40,11 @@ class OrdersTable extends Component
         $query = auth()->user()->orders()->withSum(['payments as verified_paid' => fn ($q) => $q->whereNotNull('verified_at')], 'amount');
         if ($this->search !== '') {
             $term = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $this->search).'%';
-            $query->where(fn ($q) => $q->where('item', 'ilike', $term)->orWhereRaw('CAST(id AS TEXT) ILIKE ?', [$term]));
+            $uuidAvailable = Order::supportsPublicIds();
+            $query->where(function ($query) use ($term, $uuidAvailable) {
+                $query->where('item', 'ilike', $term);
+                if ($uuidAvailable) $query->orWhereRaw('CAST(public_id AS TEXT) ILIKE ?', [$term]);
+            });
         }
         if ($this->status !== '') $query->where('status', $this->status);
         if ($this->dateFrom !== '') $query->whereDate('created_at', '>=', $this->dateFrom);

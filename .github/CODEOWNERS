@@ -1,0 +1,5 @@
+# Review infrastructure, security, and schema changes through the team owner.
+* @mekoid
+/.github/ @mekoid
+/deploy/ @mekoid
+/database/ @mekoid

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
+use App\Services\AccountSignIn;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
@@ -28,16 +28,16 @@ class GoogleAuthController
         request()->session()->put('google_auth_intent', 'admin');
 
         if (!config('services.google.client_id') || !config('services.google.client_secret') || !config('services.google.redirect')) {
-            return redirect('/admin/login')->withErrors(['google' => 'Login Google belum dikonfigurasi.']);
+            return redirect()->route('login')->withErrors(['google' => 'Login Google belum dikonfigurasi.']);
         }
 
         return Socialite::driver('google')->redirect();
     }
 
-    public function callback()
+    public function callback(AccountSignIn $signIn)
     {
         $intent = request()->session()->pull('google_auth_intent', 'customer');
-        $failureRoute = $intent === 'admin' ? '/admin/login' : route('login');
+        $failureRoute = route('login');
 
         try {
             $google = Socialite::driver('google')->user();
@@ -54,15 +54,10 @@ class GoogleAuthController
         $user = User::where('google_id', (string) $google->getId())->first();
         if ($intent === 'admin') {
             if (!$user || !$user->is_admin) {
-                return redirect('/admin/login')->withErrors(['google' => 'Akun Google ini belum ditautkan ke akun administrator.']);
+                return redirect()->route('login')->withErrors(['google' => 'Akun Google ini belum ditautkan ke akun administrator.']);
             }
 
-            Auth::guard('web')->logout();
-            Auth::guard('admin')->login($user);
-            request()->session()->regenerate();
-            request()->session()->forget('url.intended');
-
-            return redirect('/admin');
+            return $signIn->start(request(), $user, true);
         }
 
         if (!$user) {
@@ -82,32 +77,6 @@ class GoogleAuthController
             $user->forceFill(['google_avatar' => $google->getAvatar()])->save();
         }
 
-        if ($user->is_admin) {
-            Auth::guard('web')->logout();
-            Auth::guard('admin')->login($user);
-            request()->session()->regenerate();
-            request()->session()->forget('url.intended');
-
-            return redirect('/admin');
-        }
-
-        Auth::guard('admin')->logout();
-        Auth::guard('web')->login($user);
-        request()->session()->regenerate();
-
-        if ($user->is_admin) {
-            request()->session()->forget('url.intended');
-            return redirect('/admin');
-        }
-
-        if (!$user->hasCompleteCustomerProfile()) {
-            return redirect()->route('profile.edit')->with('message', 'Lengkapi data pelanggan sebelum checkout.');
-        }
-
-        if (session()->has('pending_order')) {
-            return redirect()->route('dashboard');
-        }
-
-        return redirect()->intended(route('dashboard'));
+        return $signIn->start(request(), $user, true);
     }
 }

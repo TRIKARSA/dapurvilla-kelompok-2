@@ -7,11 +7,11 @@
         </section>
         <section class="customer-panel"><h2>Detail pemenuhan</h2><p class="muted">Admin akan mengonfirmasi harga dan biaya akhir sebelum pembayaran.</p>
             <form action="{{ route('customer.cart.checkout') }}" method="post">@csrf
-                <label class="form-field"><span>Metode pemenuhan</span><select name="fulfillment" id="cart-fulfillment"><option value="pickup">Ambil sendiri</option><option value="delivery">Diantar</option></select></label>
-                <div id="cart-address-field" hidden><label class="form-field"><span>Alamat pengiriman</span><select name="address_id"><option value="">Gunakan alamat utama</option>@foreach($addresses as $address)<option value="{{ $address->id }}">{{ $address->label }} · {{ $address->address }}</option>@endforeach</select></label>@if(!$addresses->count() && auth()->user()->primary_address)<p class="muted">{{ auth()->user()->primary_address }}</p>@endif</div>
-                <label class="form-field"><span>Jadwal pesanan (opsional)</span><input type="datetime-local" name="scheduled_at" min="{{ now()->timezone(config('app.timezone'))->format('Y-m-d\TH:i') }}"></label>
-                <label class="form-field"><span>Catatan untuk pesanan (opsional)</span><textarea name="customer_notes" maxlength="2000" placeholder="Contoh: tanpa sambal, kirim ke resepsionis"></textarea></label>
-                <button class="green-button" type="submit">Kirim pesanan untuk dikonfirmasi →</button>
+                <label class="form-field"><span>Metode pemenuhan</span><select name="fulfillment" id="cart-fulfillment"><option value="pickup" @selected(old('fulfillment', 'pickup') === 'pickup')>Ambil sendiri</option><option value="delivery" @selected(old('fulfillment') === 'delivery')>Diantar</option></select></label>
+                <div id="cart-address-field" @if(old('fulfillment') !== 'delivery') hidden @endif><label class="form-field"><span>Alamat pengiriman</span><select name="address_id"><option value="">Gunakan alamat utama</option>@foreach($addresses as $address)<option value="{{ $address->id }}" @selected((string) old('address_id') === (string) $address->id)>{{ $address->label }} · {{ $address->address }}</option>@endforeach</select></label>@if(!$addresses->count() && auth()->user()->primary_address)<p class="muted">{{ auth()->user()->primary_address }}</p>@endif</div>
+                <label class="form-field"><span>Jadwal pesanan (opsional)</span><input type="datetime-local" name="scheduled_at" value="{{ old('scheduled_at') }}" min="{{ now()->timezone(config('app.timezone'))->format('Y-m-d\TH:i') }}"></label>
+                <label class="form-field"><span>Catatan untuk pesanan (opsional)</span><textarea name="customer_notes" maxlength="2000" placeholder="Contoh: tanpa sambal, kirim ke resepsionis">{{ old('customer_notes') }}</textarea></label>
+                <button class="green-button" type="submit">Ajukan pesanan</button>
             </form>
         </section></div>
         <script>document.getElementById('cart-fulfillment')?.addEventListener('change',e=>{document.getElementById('cart-address-field').hidden=e.target.value!=='delivery'});</script>

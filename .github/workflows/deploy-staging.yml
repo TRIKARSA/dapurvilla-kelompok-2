@@ -1,0 +1,57 @@
+name: Deploy staging
+on:
+  workflow_call:
+    inputs:
+      image:
+        required: true
+        type: string
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && vars.DEPLOYMENTS_ENABLED == 'true'
+    environment:
+      name: staging
+      url: https://staging-dapurvilla.trikarsa.top
+    runs-on:
+      group: dapurvilla-deploy
+      labels: [self-hosted, Linux, X64, dapurvilla-deploy]
+    timeout-minutes: 20
+    steps:
+      - name: Require environment activation
+        env:
+          ENABLED: ${{ vars.DEPLOY_ENABLED }}
+        run: test "$ENABLED" = true
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4; trusted branch push only
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          clean: true
+      - name: Install release configuration and deploy
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          IMAGE: ${{ inputs.image }}
+          GH_TOKEN: ${{ github.token }}
+          GH_USER: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          umask 077
+          root=/opt/dapurvilla/staging
+          test -d "$root/state"
+          test -f "$root/state/deployment-enabled"
+          test -n "$ENV_FILE"
+          # Environment secrets never enter Git, the build context, or command arguments.
+          printf '%s\n' "$ENV_FILE" > "$RUNNER_TEMP/dapurvilla-staging.env"
+          install -m 600 "$RUNNER_TEMP/dapurvilla-staging.env" "$root/.env"
+          install -m 600 compose.yml compose.staging.yml "$root/"
+          mkdir -p "$root/deploy/scripts" "$root/deploy/docker"
+          install -m 700 deploy/scripts/*.sh "$root/deploy/scripts/"
+          install -m 644 deploy/docker/init-db.sh "$root/deploy/docker/"
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry-staging"
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -f "$RUNNER_TEMP/dapurvilla-staging.env"' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GH_USER" --password-stdin
+          bash "$root/deploy/scripts/deploy.sh" staging "$IMAGE"
