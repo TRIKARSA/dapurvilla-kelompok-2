@@ -8,7 +8,7 @@ configure() {
         staging) project=dapurvilla-staging; port=3001 ;;
         *) echo 'Unknown environment' >&2; exit 1 ;;
     esac
-    root="/opt/dapurvilla/$environment"
+    root="${DAPURVILLA_DEPLOY_BASE:-/opt/dapurvilla}/$environment"
     cd "$root"
     test -f .env || { echo 'Missing server .env' >&2; exit 1; }
     mkdir -p state backups

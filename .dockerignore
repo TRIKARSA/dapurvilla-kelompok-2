@@ -26,3 +26,15 @@ backups
 *.backup
 *.log
 *.sqlite*
+phpunit.xml
+**/*.dump
+**/*.backup
+**/*.sql.gz
+**/*.sqlite*
+**/*.log
+.aws
+.codex
+.agents
+.cloudflared
+.idea
+.vscode

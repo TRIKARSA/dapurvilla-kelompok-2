@@ -71,6 +71,7 @@ jobs:
       - name: Build assets and validate application
         run: |
           npm run build
+          bash tests/deploy.sh
           bash tests/postgres.sh
           php vendor/bin/phpunit
           php artisan migrate --force

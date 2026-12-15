@@ -57,6 +57,7 @@ composer validate --strict
 npm run build
 DB_DATABASE=dapurvilla_test composer test
 bash tests/compose.sh
+bash tests/deploy.sh
 ```
 
 `tests/compose.sh` requires Docker Compose and Python 3; it validates isolation without starting services or reading the real `.env`. CI also checks PHP syntax, shell scripts, workflow syntax, dependency advisories, source/history secrets, container builds, and runtime image vulnerabilities. The project has no TypeScript or existing static type-checker configuration; PHP syntax and behavioral tests are enforced without introducing an artificial type-check step.

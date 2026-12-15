@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 # shellcheck source=deploy/scripts/common.sh
 source "$(dirname "$0")/common.sh"
 configure "${1:-}"
