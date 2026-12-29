@@ -26,7 +26,7 @@
     },
     "license": "proprietary",
     "require-dev": {
-        "phpunit/phpunit": "^11.5",
+        "phpunit/phpunit": "^13.5",
         "mockery/mockery": "^1.6"
     },
     "description": "DapurVilla catering order management for Kelompok 2",
